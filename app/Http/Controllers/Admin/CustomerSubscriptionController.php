@@ -15,6 +15,9 @@ class CustomerSubscriptionController extends Controller
     // Subscription Listing
     public function index(Request $request)
     {
+        $today = today();
+        $upcomingDate = $today->copy()->addDays(30);
+
         $query = CustomerSubscription::with([
             'customer.user',
             'plan',
@@ -36,25 +39,34 @@ class CustomerSubscriptionController extends Controller
 
         // Status Filter
         if ($request->status === 'active') {
+
+            // Currently valid subscriptions only
             $query->where('status', 'active')
-                ->whereDate('end_date', '>=', today());
+                ->whereDate('start_date', '<=', $today)
+                ->whereDate('end_date', '>=', $today);
 
         } elseif ($request->status === 'expired') {
-            $query->where(function ($q) {
+
+            // Explicitly expired OR active subscriptions whose end date has passed
+            $query->where(function ($q) use ($today) {
                 $q->where('status', 'expired')
-                    ->orWhere(function ($subQuery) {
+                    ->orWhere(function ($subQuery) use ($today) {
                         $subQuery->where('status', 'active')
-                            ->whereDate('end_date', '<', today());
+                            ->whereDate('end_date', '<', $today);
                     });
             });
 
         } elseif ($request->status === 'cancelled') {
+
             $query->where('status', 'cancelled');
 
         } elseif ($request->status === 'upcoming') {
+
+            // Currently valid subscriptions expiring within the next 30 days
             $query->where('status', 'active')
-                ->whereDate('end_date', '>=', today())
-                ->whereDate('end_date', '<=', today()->copy()->addDays(30));
+                ->whereDate('start_date', '<=', $today)
+                ->whereDate('end_date', '>=', $today)
+                ->whereDate('end_date', '<=', $upcomingDate);
         }
 
         $subscriptions = $query
@@ -65,11 +77,20 @@ class CustomerSubscriptionController extends Controller
         return view('admin.subscriptions.index', compact('subscriptions'));
     }
 
+    
     // Subscription Details
     public function show(CustomerSubscription $subscription)
     {
         $subscription->load([
             'customer.user',
+            'customer.subscriptions' => function ($query) {
+                $query->with([
+                    'plan',
+                    'planRequest.payment.refund',
+                    'refund',
+                ])->orderBy('start_date', 'asc')
+                ->orderBy('created_at', 'asc');
+            },
             'plan',
             'planRequest.payment.refund',
             'refund',

@@ -107,20 +107,34 @@
                     @forelse ($subscriptions as $subscription)
 
                         @php
+                            $today = today();
+
+                            $isCancelled = $subscription->status === 'cancelled';
+
                             $isExpired = $subscription->status === 'expired'
                                 || (
                                     $subscription->status === 'active'
-                                    && $subscription->end_date->lt(today())
+                                    && $subscription->end_date->lt($today)
                                 );
 
-                            $isUpcoming = $subscription->status === 'active'
-                                && !$isExpired
-                                && $subscription->end_date->lte(today()->copy()->addDays(30));
+                            $isNotStarted = $subscription->status === 'active'
+                                && $subscription->start_date->gt($today)
+                                && !$isExpired;
 
-                            $remainingDays = today()->diffInDays(
-                                $subscription->end_date,
-                                false
-                            );
+                            $isValid = $subscription->status === 'active'
+                                && $subscription->start_date->lte($today)
+                                && $subscription->end_date->gte($today);
+
+                            $isUpcoming = $isValid
+                                && $subscription->end_date->lte($today->copy()->addDays(30));
+
+                            $remainingDays = $isValid
+                                ? (int) $today->diffInDays($subscription->end_date, false)
+                                : null;
+
+                            $daysUntilStart = $isNotStarted
+                                ? (int) $today->diffInDays($subscription->start_date, false)
+                                : null;
                         @endphp
 
                         <tr class="hover:bg-slate-800/50">
@@ -156,6 +170,12 @@
                             {{-- Start Date --}}
                             <td class="px-5 py-4 text-slate-300 whitespace-nowrap">
                                 {{ $subscription->start_date->format('d M Y') }}
+
+                                @if ($isNotStarted)
+                                    <div class="text-xs text-blue-400 mt-1">
+                                        Starts in {{ $daysUntilStart }} days
+                                    </div>
+                                @endif
                             </td>
 
                             {{-- End Date --}}
@@ -165,7 +185,7 @@
                                     {{ $subscription->end_date->format('d M Y') }}
                                 </div>
 
-                                @if ($subscription->status === 'cancelled')
+                                @if ($isCancelled)
 
                                     <div class="text-xs text-slate-500 mt-1">
                                         Cancelled
@@ -175,6 +195,12 @@
 
                                     <div class="text-xs text-red-400 mt-1">
                                         Expired
+                                    </div>
+
+                                @elseif ($isNotStarted)
+
+                                    <div class="text-xs text-blue-400 mt-1">
+                                        Not Started
                                     </div>
 
                                 @else
@@ -190,7 +216,7 @@
                             {{-- Status --}}
                             <td class="px-5 py-4">
 
-                                @if ($subscription->status === 'cancelled')
+                                @if ($isCancelled)
 
                                     <span class="px-3 py-1 text-xs rounded-full bg-slate-500/10 text-slate-400">
                                         Cancelled
@@ -200,6 +226,12 @@
 
                                     <span class="px-3 py-1 text-xs rounded-full bg-red-500/10 text-red-400">
                                         Expired
+                                    </span>
+
+                                @elseif ($isNotStarted)
+
+                                    <span class="px-3 py-1 text-xs rounded-full bg-blue-500/10 text-blue-400">
+                                        Not Started
                                     </span>
 
                                 @elseif ($isUpcoming)

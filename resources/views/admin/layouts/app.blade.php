@@ -144,7 +144,47 @@
                     </a>
                 @endif
 
+            
+                {{-- Finance Management --}}
+                <p class="px-3 pt-6 mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Finance
+                </p>
 
+                {{-- Finance Overview --}}
+                @if(Route::has('admin.finance.index'))
+                    <a
+                        href="{{ route('admin.finance.index') }}"
+                        class="flex items-center gap-3 px-4 py-3 rounded-xl transition
+                        {{ request()->routeIs('admin.finance.index') ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white' }}"
+                    >
+                        <span>₹</span>
+                        <span class="font-medium">Overview</span>
+                    </a>
+                @endif
+
+                {{-- Payments Collected --}}
+                @if(Route::has('admin.finance.payments'))
+                    <a
+                        href="{{ route('admin.finance.payments') }}"
+                        class="flex items-center gap-3 px-4 py-3 rounded-xl transition
+                        {{ request()->routeIs('admin.finance.payments') ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white' }}"
+                    >
+                        <span>↗</span>
+                        <span class="font-medium">Payments Collected</span>
+                    </a>
+                @endif
+
+                {{-- Refunds --}}
+                @if(Route::has('admin.finance.refunds'))
+                    <a
+                        href="{{ route('admin.finance.refunds') }}"
+                        class="flex items-center gap-3 px-4 py-3 rounded-xl transition
+                        {{ request()->routeIs('admin.finance.refunds') ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white' }}"
+                    >
+                        <span>↩</span>
+                        <span class="font-medium">Refunds</span>
+                    </a>
+                @endif
 
                 @if(Route::has('admin.payments.index'))
                     <a

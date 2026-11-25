@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\CustomerPlanRequestController;
 use App\Http\Middleware\AdminMiddleware;
 use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\CustomerSubscriptionController;
+use App\Http\Controllers\Admin\FinanceController;
 
 Route::redirect('/', '/admin/login');
 
@@ -116,6 +117,31 @@ Route::prefix('admin')->name('admin.')->group(function () {
                 ->name('cancel');
 
         });
+
+        
+        // Finance Management
+        Route::prefix('finance')->name('finance.')->group(function () {
+
+            // Finance Overview
+            Route::get('/', [FinanceController::class, 'index'])
+                ->name('index');
+
+            // Payments Collected
+            Route::get('/payments', [FinanceController::class, 'payments'])
+                ->name('payments');
+
+            Route::get('/payments/pdf', [FinanceController::class, 'paymentPdf'])
+                ->name('payments.pdf');
+
+            // Refunds
+            Route::get('/refunds', [FinanceController::class, 'refunds'])
+                ->name('refunds');
+
+            Route::get('/refunds/pdf', [FinanceController::class, 'refundPdf'])
+                ->name('refunds.pdf');
+
+        });
+
 
     });
 

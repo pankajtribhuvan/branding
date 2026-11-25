@@ -577,6 +577,147 @@
 
     </div>
 
+
+    {{-- Subscription / Renewal History --}}
+    <div class="bg-slate-900 border border-slate-700 rounded-xl p-6">
+
+        <h2 class="text-xl font-semibold text-white mb-5">
+            Subscription / Renewal History
+        </h2>
+
+        @php
+            $subscriptionHistory = $subscription->customer?->subscriptions ?? collect();
+            $subscriptionHistory = $subscriptionHistory->sortBy('start_date')->values();
+        @endphp
+
+        @if ($subscriptionHistory->isNotEmpty())
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+
+                    <thead class="bg-slate-950 text-slate-300">
+                        <tr>
+                            <th class="px-4 py-3">#</th>
+                            <th class="px-4 py-3">Type</th>
+                            <th class="px-4 py-3">Plan</th>
+                            <th class="px-4 py-3">Start Date</th>
+                            <th class="px-4 py-3">End Date</th>
+                            <th class="px-4 py-3">Payment</th>
+                            <th class="px-4 py-3">Status</th>
+                            <th class="px-4 py-3">Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody class="divide-y divide-slate-700">
+
+                        @foreach ($subscriptionHistory as $index => $history)
+
+                            @php
+                                $isCurrent = $history->id === $subscription->id;
+
+                                $isHistoryExpired = $history->status === 'expired'
+                                    || (
+                                        $history->status === 'active'
+                                        && $history->end_date->lt(today())
+                                    );
+
+                                $historyPayment = $history->planRequest?->payment;
+                            @endphp
+
+                            <tr class="hover:bg-slate-800/60">
+
+                                <td class="px-4 py-4 text-slate-300">
+                                    {{ $index + 1 }}
+                                </td>
+
+                                <td class="px-4 py-4 text-white">
+                                    {{ $index === 0 ? 'Initial' : 'Renewal ' . $index }}
+
+                                    @if ($isCurrent)
+                                        <span class="block text-xs text-indigo-400 mt-1">
+                                            Currently Viewing
+                                        </span>
+                                    @endif
+                                </td>
+
+                                <td class="px-4 py-4 text-white">
+                                    {{ $history->plan?->plan ?? 'N/A' }}
+                                </td>
+
+                                <td class="px-4 py-4 text-slate-300 whitespace-nowrap">
+                                    {{ $history->start_date->format('d M Y') }}
+                                </td>
+
+                                <td class="px-4 py-4 text-slate-300 whitespace-nowrap">
+                                    {{ $history->end_date->format('d M Y') }}
+                                </td>
+
+                                <td class="px-4 py-4 text-green-400 whitespace-nowrap">
+                                    ₹{{ number_format((float) ($historyPayment?->payment ?? 0), 2) }}
+                                </td>
+
+                                <td class="px-4 py-4">
+
+                                    @if ($history->status === 'cancelled')
+
+                                        <span class="px-3 py-1 text-xs rounded-full bg-slate-500/10 text-slate-400">
+                                            Cancelled
+                                        </span>
+
+                                    @elseif ($isHistoryExpired)
+
+                                        <span class="px-3 py-1 text-xs rounded-full bg-red-500/10 text-red-400">
+                                            Expired
+                                        </span>
+
+                                    @elseif ($history->status === 'active' && $history->start_date->gt(today()))
+
+                                        <span class="px-3 py-1 text-xs rounded-full bg-blue-500/10 text-blue-400">
+                                            Not Started
+                                        </span>
+
+                                    @else
+
+                                        <span class="px-3 py-1 text-xs rounded-full bg-green-500/10 text-green-400">
+                                            Active
+                                        </span>
+
+                                    @endif
+
+                                </td>
+
+                                <td class="px-4 py-4 whitespace-nowrap">
+
+                                    @if (!$isCurrent)
+                                        <a href="{{ route('admin.subscriptions.show', $history->id) }}"
+                                        class="text-indigo-400 hover:text-indigo-300 font-medium">
+                                            View Details
+                                        </a>
+                                    @else
+                                        <span class="text-slate-500">Current</span>
+                                    @endif
+
+                                </td>
+
+                            </tr>
+
+                        @endforeach
+
+                    </tbody>
+                </table>
+            </div>
+
+        @else
+
+            <p class="text-slate-400">
+                No subscription history found.
+            </p>
+
+        @endif
+
+    </div>
+
+
 </div>
 
 
