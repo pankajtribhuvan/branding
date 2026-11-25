@@ -65,9 +65,16 @@ class CustomerController extends Controller
     }
 
 
+
     public function toggleAccountStatus(Customer $customer)
     {
         $customer->is_active = !$customer->is_active;
+
+        // Deactivating account must unpublish website
+        if (!$customer->is_active) {
+            $customer->is_published = false;
+        }
+
         $customer->save();
 
         return back()->with(
@@ -76,6 +83,7 @@ class CustomerController extends Controller
             ($customer->is_active ? 'activated.' : 'deactivated.')
         );
     }
+
 
     public function toggleWebsiteStatus(Customer $customer)
     {

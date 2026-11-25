@@ -89,18 +89,159 @@
                 @endif
 
             
-                {{-- Cancel Subscription Button --}}
+               
+                {{-- Cancel Subscription Form --}}
                 @if (
                     $subscription->status === 'active' &&
                     !$subscription->end_date->lt(today())
                 )
                     <form method="POST"
-                          action="{{ route('admin.subscriptions.cancel', $subscription->id) }}"
-                          onsubmit="return confirm('Are you sure you want to cancel this subscription immediately? Customer write access will be disabled.')"
-                          class="mt-4">
+                        action="{{ route('admin.subscriptions.cancel', $subscription->id) }}"
+                        onsubmit="return confirm('Are you sure you want to cancel this subscription? This action cannot be undone.')"
+                        class="mt-4 space-y-4">
 
                         @csrf
                         @method('PATCH')
+
+                        <div>
+                            <label class="block text-sm text-slate-300 mb-2">
+                                Cancellation Refund Option
+                            </label>
+
+                            <select name="refund_type"
+                                    id="refund_type"
+                                    class="w-full md:w-80 bg-slate-950 border border-slate-700 text-white rounded-lg px-4 py-2.5"
+                                    required>
+
+                                <option value="none"
+                                    {{ old('refund_type', 'none') === 'none' ? 'selected' : '' }}>
+                                    Cancel Without Refund
+                                </option>
+
+                                @if ($payment && !$payment->refund)
+                                    <option value="refund"
+                                        {{ old('refund_type') === 'refund' ? 'selected' : '' }}>
+                                        Cancel With Refund
+                                    </option>
+                                @endif
+                            </select>
+
+                            @error('refund_type')
+                                <p class="text-red-400 text-sm mt-1">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        @if ($payment && !$payment->refund)
+                            <div id="refund_fields"
+                                class="hidden bg-slate-950 border border-slate-700 rounded-xl p-5 space-y-4">
+
+                                <div class="text-sm text-slate-400">
+                                    Original Payment:
+                                    <span class="text-white font-semibold">
+                                        ₹{{ number_format((float) $payment->payment, 2) }}
+                                    </span>
+                                </div>
+
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+                                    <div>
+                                        <label class="block text-sm text-slate-300 mb-2">
+                                            Refund Amount (₹)
+                                        </label>
+                                        <input type="number"
+                                            name="amount"
+                                            id="refund_amount"
+                                            min="0.01"
+                                            max="{{ $payment->payment }}"
+                                            step="0.01"
+                                            value="{{ old('amount') }}"
+                                            class="w-full bg-slate-900 border border-slate-700 text-white rounded-lg px-4 py-2.5">
+
+                                        @error('amount')
+                                            <p class="text-red-400 text-sm mt-1">{{ $message }}</p>
+                                        @enderror
+                                    </div>
+
+                                    <div>
+                                        <label class="block text-sm text-slate-300 mb-2">
+                                            Refund Date
+                                        </label>
+                                        <input type="date"
+                                            name="refund_date"
+                                            id="refund_date"
+                                            value="{{ old('refund_date', today()->format('Y-m-d')) }}"
+                                            class="w-full bg-slate-900 border border-slate-700 text-white rounded-lg px-4 py-2.5">
+
+                                        @error('refund_date')
+                                            <p class="text-red-400 text-sm mt-1">{{ $message }}</p>
+                                        @enderror
+                                    </div>
+
+                                    <div>
+                                        <label class="block text-sm text-slate-300 mb-2">
+                                            Refund Method
+                                        </label>
+                                        <select name="refund_method"
+                                                id="refund_method"
+                                                class="w-full bg-slate-900 border border-slate-700 text-white rounded-lg px-4 py-2.5">
+
+                                            <option value="">Select Method</option>
+                                            <option value="upi" {{ old('refund_method') === 'upi' ? 'selected' : '' }}>UPI</option>
+                                            <option value="cash" {{ old('refund_method') === 'cash' ? 'selected' : '' }}>Cash</option>
+                                            <option value="bank_transfer" {{ old('refund_method') === 'bank_transfer' ? 'selected' : '' }}>Bank Transfer</option>
+                                        </select>
+
+                                        @error('refund_method')
+                                            <p class="text-red-400 text-sm mt-1">{{ $message }}</p>
+                                        @enderror
+                                    </div>
+
+                                    <div>
+                                        <label class="block text-sm text-slate-300 mb-2">
+                                            Transaction Reference
+                                        </label>
+                                        <input type="text"
+                                            name="transaction_reference"
+                                            value="{{ old('transaction_reference') }}"
+                                            class="w-full bg-slate-900 border border-slate-700 text-white rounded-lg px-4 py-2.5"
+                                            placeholder="Optional">
+                                    </div>
+
+                                    <div class="md:col-span-2">
+                                        <label class="block text-sm text-slate-300 mb-2">
+                                            Refund Reason
+                                        </label>
+                                        <textarea name="reason"
+                                                id="refund_reason"
+                                                rows="2"
+                                                class="w-full bg-slate-900 border border-slate-700 text-white rounded-lg px-4 py-2.5">{{ old('reason') }}</textarea>
+
+                                        @error('reason')
+                                            <p class="text-red-400 text-sm mt-1">{{ $message }}</p>
+                                        @enderror
+                                    </div>
+
+                                    <div class="md:col-span-2">
+                                        <label class="block text-sm text-slate-300 mb-2">
+                                            Admin Remarks
+                                        </label>
+                                        <textarea name="remarks"
+                                                rows="2"
+                                                class="w-full bg-slate-900 border border-slate-700 text-white rounded-lg px-4 py-2.5"
+                                                placeholder="Optional">{{ old('remarks') }}</textarea>
+
+                                        @error('remarks')
+                                            <p class="text-red-400 text-sm mt-1">{{ $message }}</p>
+                                        @enderror
+                                    </div>
+
+                                </div>
+
+                                <p class="text-yellow-400 text-sm">
+                                    Note: Only one refund is allowed per payment. Even a partial refund cannot be refunded again later.
+                                </p>
+                            </div>
+                        @endif
 
                         <button type="submit"
                                 class="px-4 py-2 bg-red-600 hover:bg-red-500 text-white rounded-lg">
@@ -108,6 +249,7 @@
                         </button>
                     </form>
                 @endif
+
 
             
             </div>
@@ -329,6 +471,63 @@
                 </div>
 
             </div>
+        
+        
+        @if ($payment->refund)
+            <div class="mt-6 pt-5 border-t border-slate-700">
+
+                <h3 class="text-lg font-semibold text-white mb-4">
+                    Refund Information
+                </h3>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+                    <div>
+                        <p class="text-sm text-slate-400">Refund Amount</p>
+                        <p class="text-red-400 font-semibold mt-1">
+                            ₹{{ number_format((float) $payment->refund->amount, 2) }}
+                        </p>
+                    </div>
+
+                    <div>
+                        <p class="text-sm text-slate-400">Refund Date</p>
+                        <p class="text-white font-medium mt-1">
+                            {{ $payment->refund->refund_date->format('d M Y') }}
+                        </p>
+                    </div>
+
+                    <div>
+                        <p class="text-sm text-slate-400">Refund Method</p>
+                        <p class="text-white font-medium mt-1">
+                            {{ ucwords(str_replace('_', ' ', $payment->refund->refund_method)) }}
+                        </p>
+                    </div>
+
+                    <div>
+                        <p class="text-sm text-slate-400">Transaction Reference</p>
+                        <p class="text-white font-medium mt-1 break-all">
+                            {{ $payment->refund->transaction_reference ?? 'N/A' }}
+                        </p>
+                    </div>
+
+                    <div>
+                        <p class="text-sm text-slate-400">Refund Reason</p>
+                        <p class="text-white font-medium mt-1">
+                            {{ $payment->refund->reason }}
+                        </p>
+                    </div>
+
+                    <div>
+                        <p class="text-sm text-slate-400">Admin Remarks</p>
+                        <p class="text-white font-medium mt-1">
+                            {{ $payment->refund->remarks ?? 'N/A' }}
+                        </p>
+                    </div>
+
+                </div>
+            </div>
+        @endif
+
 
         @else
 
@@ -379,5 +578,41 @@
     </div>
 
 </div>
+
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const refundType = document.getElementById('refund_type');
+        const refundFields = document.getElementById('refund_fields');
+
+        if (!refundType || !refundFields) {
+            return;
+        }
+
+        const refundInputs = [
+            document.getElementById('refund_amount'),
+            document.getElementById('refund_date'),
+            document.getElementById('refund_method'),
+            document.getElementById('refund_reason'),
+        ];
+
+        function toggleRefundFields() {
+            const showRefund = refundType.value === 'refund';
+
+            refundFields.classList.toggle('hidden', !showRefund);
+
+            refundInputs.forEach(function (input) {
+                if (input) {
+                    input.required = showRefund;
+                }
+            });
+        }
+
+        refundType.addEventListener('change', toggleRefundFields);
+
+        toggleRefundFields();
+    });
+</script>
+
 
 @endsection

@@ -1,10 +1,14 @@
 <?php
 
 namespace App\Http\Controllers\Admin;
-use Illuminate\Support\Facades\DB;
+
 use App\Http\Controllers\Controller;
+use App\Models\CustomerPayment;
+use App\Models\CustomerRefund;
 use App\Models\CustomerSubscription;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class CustomerSubscriptionController extends Controller
 {
@@ -67,36 +71,96 @@ class CustomerSubscriptionController extends Controller
         $subscription->load([
             'customer.user',
             'plan',
-            'planRequest.payment',
+            'planRequest.payment.refund',
+            'refund',
         ]);
 
         return view('admin.subscriptions.show', compact('subscription'));
     }
 
-    
-    // Cancel Subscription Immediately
-    public function cancel(CustomerSubscription $subscription)
+    // Cancel Subscription With Optional Refund
+    public function cancel(Request $request, CustomerSubscription $subscription)
     {
-        return DB::transaction(function () use ($subscription) {
+        $validated = $request->validate([
+            'refund_type' => ['required', 'in:none,refund'],
+
+            'amount' => ['required_if:refund_type,refund', 'nullable', 'numeric', 'gt:0'],
+            'refund_date' => ['required_if:refund_type,refund', 'nullable', 'date'],
+            'refund_method' => [
+                'required_if:refund_type,refund',
+                'nullable',
+                'in:upi,cash,bank_transfer',
+            ],
+            'transaction_reference' => ['nullable', 'string', 'max:255'],
+            'reason' => ['required_if:refund_type,refund', 'nullable', 'string', 'max:2000'],
+            'remarks' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        return DB::transaction(function () use ($subscription, $validated) {
 
             $lockedSubscription = CustomerSubscription::whereKey($subscription->id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
             if ($lockedSubscription->status !== 'active') {
-                return back()->with(
-                    'error',
-                    'Only active subscriptions can be cancelled.'
-                );
+                throw ValidationException::withMessages([
+                    'subscription' => 'Only active subscriptions can be cancelled.',
+                ]);
             }
 
             if ($lockedSubscription->end_date->lt(today())) {
-                return back()->with(
-                    'error',
-                    'Expired subscriptions cannot be cancelled.'
-                );
+                throw ValidationException::withMessages([
+                    'subscription' => 'Expired subscriptions cannot be cancelled.',
+                ]);
             }
 
+            // Process Refund only when Admin selects With Refund
+            if ($validated['refund_type'] === 'refund') {
+
+                // Find and lock the original payment linked to this subscription request
+                $payment = CustomerPayment::where(
+                    'customer_plan_request_id',
+                    $lockedSubscription->customer_plan_request_id
+                )
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!$payment) {
+                    throw ValidationException::withMessages([
+                        'refund_type' => 'No payment record found. Refund cannot be processed.',
+                    ]);
+                }
+
+                // Prevent more than one refund for the same payment
+                if (CustomerRefund::where('customer_payment_id', $payment->id)->exists()) {
+                    throw ValidationException::withMessages([
+                        'refund_type' => 'A refund has already been recorded for this payment.',
+                    ]);
+                }
+
+                // Compare amounts in paise to avoid floating-point comparison issues
+                $refundAmountInPaise = (int) round((float) $validated['amount'] * 100);
+                $paymentAmountInPaise = (int) round((float) $payment->payment * 100);
+
+                if ($refundAmountInPaise > $paymentAmountInPaise) {
+                    throw ValidationException::withMessages([
+                        'amount' => 'Refund amount cannot exceed the original payment amount.',
+                    ]);
+                }
+
+                CustomerRefund::create([
+                    'customer_payment_id' => $payment->id,
+                    'customer_subscription_id' => $lockedSubscription->id,
+                    'amount' => $validated['amount'],
+                    'refund_date' => $validated['refund_date'],
+                    'refund_method' => $validated['refund_method'],
+                    'transaction_reference' => $validated['transaction_reference'] ?? null,
+                    'reason' => $validated['reason'],
+                    'remarks' => $validated['remarks'] ?? null,
+                ]);
+            }
+
+            // Cancel Subscription
             $lockedSubscription->update([
                 'status' => 'cancelled',
             ]);
@@ -108,9 +172,10 @@ class CustomerSubscriptionController extends Controller
 
             return back()->with(
                 'success',
-                'Subscription cancelled and customer website unpublished successfully.'
+                $validated['refund_type'] === 'refund'
+                    ? 'Subscription cancelled and refund recorded successfully. Customer website unpublished.'
+                    : 'Subscription cancelled successfully. Customer website unpublished.'
             );
         });
     }
-
 }

@@ -237,4 +237,74 @@ class CustomerPlanRequestController extends Controller
                 ->with('success', 'Plan request approved and subscription activated successfully.');
         });
     }
+
+
+    // Reject Plan Request
+    public function reject(CustomerPlanRequest $planRequest)
+    {
+        return DB::transaction(function () use ($planRequest) {
+
+            $lockedRequest = CustomerPlanRequest::whereKey($planRequest->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedRequest->status !== 'pending') {
+                return back()->with(
+                    'error',
+                    'Only pending requests can be rejected.'
+                );
+            }
+
+            if ($lockedRequest->payment()->exists()) {
+                return back()->with(
+                    'error',
+                    'Request cannot be rejected because payment is already recorded.'
+                );
+            }
+
+            $lockedRequest->update([
+                'status' => 'rejected',
+            ]);
+
+            return back()->with(
+                'success',
+                'Plan request rejected successfully.'
+            );
+        });
+    }
+
+    // Cancel Plan Request
+    public function cancel(CustomerPlanRequest $planRequest)
+    {
+        return DB::transaction(function () use ($planRequest) {
+
+            $lockedRequest = CustomerPlanRequest::whereKey($planRequest->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedRequest->status !== 'pending') {
+                return back()->with(
+                    'error',
+                    'Only pending requests can be cancelled.'
+                );
+            }
+
+            if ($lockedRequest->payment()->exists()) {
+                return back()->with(
+                    'error',
+                    'Request cannot be cancelled because payment is already recorded.'
+                );
+            }
+
+            $lockedRequest->update([
+                'status' => 'cancelled',
+            ]);
+
+            return back()->with(
+                'success',
+                'Plan request cancelled successfully.'
+            );
+        });
+    }
+
 }

@@ -1,7 +1,7 @@
 <?php
 
 namespace App\Models;
-
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -44,5 +44,10 @@ class CustomerSubscription extends Model
     public function planRequest(): BelongsTo
     {
         return $this->belongsTo(CustomerPlanRequest::class, 'customer_plan_request_id');
+    }
+
+    public function refund(): HasOne
+    {
+        return $this->hasOne(CustomerRefund::class, 'customer_subscription_id');
     }
 }

@@ -309,6 +309,58 @@
     @endif
 
 
+    {{-- Reject / Cancel Plan Request Actions --}}
+    @if ($planRequest->status === 'pending' && !$planRequest->payment && !$planRequest->subscription)
+
+        <div class="bg-slate-900 border border-slate-700 rounded-xl p-6">
+
+            <h2 class="text-lg font-semibold text-white mb-2">
+                Request Actions
+            </h2>
+
+            <p class="text-sm text-slate-400 mb-5">
+                You can reject or cancel this pending request.
+                These actions are available only before payment is recorded.
+            </p>
+
+            <div class="flex flex-col sm:flex-row gap-3">
+
+                {{-- Reject Request --}}
+                <form method="POST"
+                      action="{{ route('admin.plan-requests.reject', $planRequest->id) }}"
+                      onsubmit="return confirm('Are you sure you want to reject this plan request?');">
+
+                    @csrf
+
+                    <button type="submit"
+                            class="w-full px-5 py-3 bg-red-600 hover:bg-red-500 text-white font-semibold rounded-lg">
+                        Reject Request
+                    </button>
+
+                </form>
+
+                {{-- Cancel Request --}}
+                <form method="POST"
+                      action="{{ route('admin.plan-requests.cancel', $planRequest->id) }}"
+                      onsubmit="return confirm('Are you sure you want to cancel this plan request?');">
+
+                    @csrf
+
+                    <button type="submit"
+                            class="w-full px-5 py-3 bg-slate-700 hover:bg-slate-600 text-white font-semibold rounded-lg">
+                        Cancel Request
+                    </button>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    @endif
+
+    
+
     {{-- Subscription Information --}}
     <div class="bg-slate-900 border border-slate-700 rounded-xl p-6">
 

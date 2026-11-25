@@ -74,6 +74,16 @@ Route::prefix('admin')->name('admin.')->group(function () {
                 // Approve Plan Request
                 Route::post('/{planRequest}/approve', [CustomerPlanRequestController::class, 'approve'])
                     ->name('approve');
+
+                
+                // Reject Plan Request
+                Route::post('/{planRequest}/reject', [CustomerPlanRequestController::class, 'reject'])
+                    ->name('reject');
+
+                // Cancel Plan Request
+                Route::post('/{planRequest}/cancel', [CustomerPlanRequestController::class, 'cancel'])
+                    ->name('cancel');
+                    
                 });
 
         // Customer Management
