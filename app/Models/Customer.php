@@ -57,6 +57,16 @@ class Customer extends Model
         return $this->hasMany(CustomerPayment::class);
     }
 
+    public function planRequests(): HasMany
+    {
+        return $this->hasMany(CustomerPlanRequest::class);
+    }
+
+    public function subscriptions(): HasMany
+    {
+        return $this->hasMany(CustomerSubscription::class);
+    }
+
     public function aboutUs(): HasOne
     {
         return $this->hasOne(CustomerAboutUs::class);

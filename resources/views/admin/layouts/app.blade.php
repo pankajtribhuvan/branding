@@ -120,6 +120,32 @@
                     </a>
                 @endif
 
+
+                @if(Route::has('admin.plan-requests.index'))
+                    <a
+                        href="{{ route('admin.plan-requests.index') }}"
+                        class="flex items-center gap-3 px-4 py-3 rounded-xl transition
+                        {{ request()->routeIs('admin.plan-requests.*') ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white' }}"
+                    >
+                        <span>▣</span>
+                        <span class="font-medium">Plan Requests</span>
+                    </a>
+                @endif
+
+
+                @if(Route::has('admin.subscriptions.index'))
+                    <a
+                        href="{{ route('admin.subscriptions.index') }}"
+                        class="flex items-center gap-3 px-4 py-3 rounded-xl transition
+                        {{ request()->routeIs('admin.subscriptions.*') ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white' }}"
+                    >
+                        <span>◷</span>
+                        <span class="font-medium">Subscriptions</span>
+                    </a>
+                @endif
+
+
+
                 @if(Route::has('admin.payments.index'))
                     <a
                         href="{{ route('admin.payments.index') }}"

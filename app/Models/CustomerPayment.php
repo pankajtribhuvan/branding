@@ -17,11 +17,11 @@ class CustomerPayment extends Model
     protected $fillable = [
         'customer_id',
         'plan_id',
+        'customer_plan_request_id',
         'payment',
         'payment_date',
-        'start_date',
-        'end_date',
-        'validity',
+        'payment_method',
+        'transaction_reference',
     ];
 
     protected function casts(): array
@@ -29,9 +29,6 @@ class CustomerPayment extends Model
         return [
             'payment' => 'decimal:2',
             'payment_date' => 'date',
-            'start_date' => 'date',
-            'end_date' => 'date',
-            'validity' => 'boolean',
         ];
     }
 
@@ -43,5 +40,10 @@ class CustomerPayment extends Model
     public function plan(): BelongsTo
     {
         return $this->belongsTo(Plan::class);
+    }
+
+    public function planRequest(): BelongsTo
+    {
+        return $this->belongsTo(CustomerPlanRequest::class, 'customer_plan_request_id');
     }
 }

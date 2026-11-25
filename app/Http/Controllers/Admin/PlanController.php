@@ -42,6 +42,7 @@ class PlanController extends Controller
         $validated = $request->validate([
             'plan' => ['required', 'string', 'max:255', Rule::unique('plans', 'plan')],
             'price' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
+            'duration_months' => ['required', 'integer', Rule::in([3, 6, 12])],
             'photo_limit' => ['required', 'integer', 'min:0'],
             'video_limit' => ['required', 'integer', 'min:0'],
             'is_ads' => ['nullable', 'boolean'],
@@ -80,6 +81,7 @@ class PlanController extends Controller
                 Rule::unique('plans', 'plan')->ignore($plan->id),
             ],
             'price' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
+            'duration_months' => ['required', 'integer', Rule::in([3, 6, 12])],
             'photo_limit' => ['required', 'integer', 'min:0'],
             'video_limit' => ['required', 'integer', 'min:0'],
             'is_ads' => ['nullable', 'boolean'],

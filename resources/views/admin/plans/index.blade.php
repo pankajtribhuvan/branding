@@ -86,6 +86,7 @@
                         <th class="px-5 py-4">#</th>
                         <th class="px-5 py-4">Plan</th>
                         <th class="px-5 py-4">Price</th>
+                        <th class="px-5 py-4">Duration</th>
                         <th class="px-5 py-4">Photo Limit</th>
                         <th class="px-5 py-4">Video Limit</th>
                         <th class="px-5 py-4">Features</th>
@@ -109,6 +110,10 @@
 
                             <td class="px-5 py-4 text-slate-300">
                                 ₹{{ number_format((float) $plan->price, 2) }}
+                            </td>
+
+                            <td class="px-5 py-4 text-slate-300 whitespace-nowrap">
+                                {{ $plan->duration_months }} Months
                             </td>
 
                             <td class="px-5 py-4 text-slate-300">
@@ -199,7 +204,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="px-5 py-10 text-center text-slate-400">
+                            <td colspan="9" class="px-5 py-10 text-center text-slate-400">
                                 No plans found.
                             </td>
                         </tr>

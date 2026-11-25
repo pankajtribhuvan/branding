@@ -17,6 +17,7 @@ class Plan extends Model
     protected $fillable = [
         'plan',
         'price',
+        'duration_months',
         'photo_limit',
         'video_limit',
         'is_ads',
@@ -30,6 +31,7 @@ class Plan extends Model
     {
         return [
             'price' => 'decimal:2',
+            'duration_months' => 'integer',
             'photo_limit' => 'integer',
             'video_limit' => 'integer',
             'is_ads' => 'boolean',
@@ -43,5 +45,15 @@ class Plan extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(CustomerPayment::class);
+    }
+
+    public function planRequests(): HasMany
+    {
+        return $this->hasMany(CustomerPlanRequest::class);
+    }
+
+    public function subscriptions(): HasMany
+    {
+        return $this->hasMany(CustomerSubscription::class);
     }
 }

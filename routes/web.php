@@ -5,7 +5,10 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\Auth\LoginController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\PlanController;
+use App\Http\Controllers\Admin\CustomerPlanRequestController;
 use App\Http\Middleware\AdminMiddleware;
+use App\Http\Controllers\Admin\CustomerController;
+use App\Http\Controllers\Admin\CustomerSubscriptionController;
 
 Route::redirect('/', '/admin/login');
 
@@ -54,6 +57,53 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
             Route::delete('/{plan}', [PlanController::class, 'destroy'])
                 ->name('destroy');
+        });
+
+        // Customer Plan Requests
+        Route::prefix('plan-requests')->name('plan-requests.')->group(function () {
+
+            Route::get('/', [CustomerPlanRequestController::class, 'index'])
+                ->name('index');
+
+            Route::get('/{planRequest}', [CustomerPlanRequestController::class, 'show'])
+                ->name('show');
+            
+            Route::post('/{planRequest}/payment', [CustomerPlanRequestController::class, 'storePayment'])
+                ->name('payment.store');
+
+                // Approve Plan Request
+                Route::post('/{planRequest}/approve', [CustomerPlanRequestController::class, 'approve'])
+                    ->name('approve');
+                });
+
+        // Customer Management
+        Route::prefix('customers')->name('customers.')->group(function () {
+
+            Route::get('/', [CustomerController::class, 'index'])
+                ->name('index');
+            
+            Route::get('/{customer}', [CustomerController::class, 'show'])
+                ->name('show');
+
+            Route::post('/{customer}/toggle-account-status', [CustomerController::class, 'toggleAccountStatus'])
+                ->name('toggle-account-status');
+
+            Route::post('/{customer}/toggle-website-status', [CustomerController::class, 'toggleWebsiteStatus'])
+                ->name('toggle-website-status');
+
+        });
+
+        // Subscription Management
+        Route::prefix('subscriptions')->name('subscriptions.')->group(function () {
+
+            Route::get('/', [CustomerSubscriptionController::class, 'index'])
+                ->name('index');
+
+            Route::get('/{subscription}', [CustomerSubscriptionController::class, 'show'])
+                ->name('show');
+
+            Route::patch('/{subscription}/cancel', [CustomerSubscriptionController::class, 'cancel'])
+                ->name('cancel');
 
         });
 

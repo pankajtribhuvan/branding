@@ -42,6 +42,7 @@
         {{-- Basic Details --}}
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
 
+            {{-- Plan Name --}}
             <div>
                 <label class="block text-sm font-medium text-slate-300 mb-2">
                     Plan Name / Number *
@@ -54,6 +55,7 @@
                        class="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-3 text-white focus:border-indigo-500 focus:outline-none">
             </div>
 
+            {{-- Price --}}
             <div>
                 <label class="block text-sm font-medium text-slate-300 mb-2">
                     Price (₹) *
@@ -68,6 +70,35 @@
                        class="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-3 text-white focus:border-indigo-500 focus:outline-none">
             </div>
 
+            {{-- Duration --}}
+            <div>
+                <label class="block text-sm font-medium text-slate-300 mb-2">
+                    Plan Duration *
+                </label>
+
+                <select name="duration_months"
+                        required
+                        class="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-3 text-white focus:border-indigo-500 focus:outline-none">
+
+                    <option value="3"
+                        {{ old('duration_months', $plan->duration_months) == 3 ? 'selected' : '' }}>
+                        3 Months
+                    </option>
+
+                    <option value="6"
+                        {{ old('duration_months', $plan->duration_months) == 6 ? 'selected' : '' }}>
+                        6 Months
+                    </option>
+
+                    <option value="12"
+                        {{ old('duration_months', $plan->duration_months) == 12 ? 'selected' : '' }}>
+                        12 Months
+                    </option>
+
+                </select>
+            </div>
+
+            {{-- Photo Limit --}}
             <div>
                 <label class="block text-sm font-medium text-slate-300 mb-2">
                     Photo Limit *
@@ -81,6 +112,7 @@
                        class="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-3 text-white focus:border-indigo-500 focus:outline-none">
             </div>
 
+            {{-- Video Limit --}}
             <div>
                 <label class="block text-sm font-medium text-slate-300 mb-2">
                     Video Limit *
