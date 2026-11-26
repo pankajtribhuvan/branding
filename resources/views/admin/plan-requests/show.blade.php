@@ -5,6 +5,32 @@
 
 @section('content')
 
+@php
+    $requestType = $planRequest->request_type ?: 'new';
+
+    $upgradeCredit = (float) ($planRequest->upgrade_credit ?? 0);
+    $planPrice = (float) $planRequest->plan_price;
+
+    $basePayable = max(0, $planPrice - $upgradeCredit);
+
+    $discountAmount = (float) ($planRequest->discount_amount ?? 0);
+
+    $finalPayable = max(0, $basePayable - $discountAmount);
+
+    $requestTypeClasses = [
+        'new' => 'bg-blue-500/10 text-blue-400',
+        'renewal' => 'bg-purple-500/10 text-purple-400',
+        'upgrade' => 'bg-indigo-500/10 text-indigo-400',
+    ];
+
+    $statusClasses = [
+        'pending' => 'bg-yellow-500/10 text-yellow-400',
+        'approved' => 'bg-green-500/10 text-green-400',
+        'rejected' => 'bg-red-500/10 text-red-400',
+        'cancelled' => 'bg-slate-500/10 text-slate-400',
+    ];
+@endphp
+
 <div class="space-y-6">
 
     {{-- Header --}}
@@ -26,6 +52,7 @@
         </a>
 
     </div>
+
 
     {{-- Request Information --}}
     <div class="bg-slate-900 border border-slate-700 rounded-xl p-6">
@@ -51,21 +78,19 @@
             </div>
 
             <div>
+                <p class="text-sm text-slate-400">Request Type</p>
+
+                <span class="inline-block mt-1 px-3 py-1 text-xs rounded-full
+                    {{ $requestTypeClasses[$requestType] ?? 'bg-slate-500/10 text-slate-400' }}">
+                    {{ ucfirst($requestType) }}
+                </span>
+            </div>
+
+            <div>
                 <p class="text-sm text-slate-400">Request Status</p>
 
-                @php
-                    $statusClasses = [
-                        'pending' => 'bg-yellow-500/10 text-yellow-400',
-                        'approved' => 'bg-green-500/10 text-green-400',
-                        'rejected' => 'bg-red-500/10 text-red-400',
-                        'cancelled' => 'bg-slate-500/10 text-slate-400',
-                    ];
-
-                    $statusClass = $statusClasses[$planRequest->status]
-                        ?? 'bg-slate-500/10 text-slate-400';
-                @endphp
-
-                <span class="inline-block mt-1 px-3 py-1 text-xs rounded-full {{ $statusClass }}">
+                <span class="inline-block mt-1 px-3 py-1 text-xs rounded-full
+                    {{ $statusClasses[$planRequest->status] ?? 'bg-slate-500/10 text-slate-400' }}">
                     {{ ucfirst($planRequest->status) }}
                 </span>
             </div>
@@ -80,6 +105,7 @@
         </div>
 
     </div>
+
 
     {{-- Customer Information --}}
     <div class="bg-slate-900 border border-slate-700 rounded-xl p-6">
@@ -122,6 +148,7 @@
 
     </div>
 
+
     {{-- Selected Plan & Pricing --}}
     <div class="bg-slate-900 border border-slate-700 rounded-xl p-6">
 
@@ -132,16 +159,18 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
 
             <div>
-                <p class="text-sm text-slate-400">Plan</p>
+                <p class="text-sm text-slate-400">Selected Plan</p>
                 <p class="text-white font-medium">
                     {{ $planRequest->plan->plan ?? 'N/A' }}
                 </p>
             </div>
 
             <div>
-                <p class="text-sm text-slate-400">Original Plan Price</p>
+                <p class="text-sm text-slate-400">
+                    Original Plan Price
+                </p>
                 <p class="text-white font-bold text-xl">
-                    ₹{{ number_format((float) $planRequest->plan_price, 2) }}
+                    ₹{{ number_format($planPrice, 2) }}
                 </p>
             </div>
 
@@ -149,11 +178,37 @@
 
         <div class="border-t border-slate-700 pt-5 space-y-4">
 
+            @if ($requestType === 'upgrade')
+
+                <div class="flex justify-between gap-4">
+                    <span class="text-slate-400">
+                        Existing Plan
+                    </span>
+
+                    <span class="text-white font-semibold">
+                        {{ $planRequest->upgradeFromSubscription?->plan?->plan ?? 'N/A' }}
+                    </span>
+                </div>
+
+                <div class="flex justify-between gap-4">
+                    <span class="text-slate-400">
+                        Existing Plan Credit
+                    </span>
+
+                    <span class="text-green-400 font-semibold">
+                        - ₹{{ number_format($upgradeCredit, 2) }}
+                    </span>
+                </div>
+
+            @endif
+
             <div class="flex justify-between gap-4">
-                <span class="text-slate-400">Discount Amount</span>
+                <span class="text-slate-400">
+                    Discount Amount
+                </span>
 
                 <span class="text-green-400 font-semibold">
-                    - ₹{{ number_format((float) $planRequest->discount_amount, 2) }}
+                    - ₹{{ number_format($discountAmount, 2) }}
                 </span>
             </div>
 
@@ -174,11 +229,7 @@
                 </span>
 
                 <span class="text-indigo-400 text-2xl font-bold">
-                    ₹{{ number_format(
-                        (float) $planRequest->plan_price -
-                        (float) $planRequest->discount_amount,
-                        2
-                    ) }}
+                    ₹{{ number_format($finalPayable, 2) }}
                 </span>
 
             </div>
@@ -186,6 +237,7 @@
         </div>
 
     </div>
+
 
     {{-- Payment Details --}}
     <div class="bg-slate-900 border border-slate-700 rounded-xl overflow-hidden">
@@ -264,6 +316,7 @@
 
     </div>
 
+
     {{-- Approval Action --}}
     @if ($planRequest->status === 'pending' && $planRequest->payment && !$planRequest->subscription)
 
@@ -292,8 +345,8 @@
             </div>
 
             <form method="POST"
-                action="{{ route('admin.plan-requests.approve', $planRequest->id) }}"
-                onsubmit="return confirm('Are you sure you want to approve this request and activate the subscription?');">
+                  action="{{ route('admin.plan-requests.approve', $planRequest->id) }}"
+                  onsubmit="return confirm('Are you sure you want to approve this request and activate the subscription?');">
 
                 @csrf
 
@@ -359,7 +412,6 @@
 
     @endif
 
-    
 
     {{-- Subscription Information --}}
     <div class="bg-slate-900 border border-slate-700 rounded-xl p-6">
@@ -440,6 +492,7 @@
 
             </div>
 
+
             {{-- Modal Form --}}
             <form method="POST"
                   action="{{ route('admin.plan-requests.payment.store', $planRequest->id) }}"
@@ -449,18 +502,41 @@
 
                 {{-- Original Price --}}
                 <div>
+
                     <label class="block text-sm font-medium text-slate-300 mb-2">
-                        Original Plan Price
+                        {{ $requestType === 'upgrade' ? 'New Plan Price' : 'Original Plan Price' }}
                     </label>
 
                     <input type="text"
-                           value="₹{{ number_format((float) $planRequest->plan_price, 2) }}"
+                           value="₹{{ number_format($planPrice, 2) }}"
                            readonly
                            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-3 text-slate-400">
+
                 </div>
+
+
+                @if ($requestType === 'upgrade')
+
+                    {{-- Existing Plan Credit --}}
+                    <div>
+
+                        <label class="block text-sm font-medium text-slate-300 mb-2">
+                            Existing Plan Credit
+                        </label>
+
+                        <input type="text"
+                               value="- ₹{{ number_format($upgradeCredit, 2) }}"
+                               readonly
+                               class="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-3 text-green-400">
+
+                    </div>
+
+                @endif
+
 
                 {{-- Discount Amount --}}
                 <div>
+
                     <label for="discount_amount"
                            class="block text-sm font-medium text-slate-300 mb-2">
                         Discount Amount (₹)
@@ -469,9 +545,9 @@
                     <input type="number"
                            id="discount_amount"
                            name="discount_amount"
-                           value="{{ old('discount_amount', $planRequest->discount_amount ?? 0) }}"
+                           value="{{ old('discount_amount', $discountAmount) }}"
                            min="0"
-                           max="{{ $planRequest->plan_price }}"
+                           max="{{ $basePayable }}"
                            step="0.01"
                            required
                            oninput="calculateFinalPayable()"
@@ -480,10 +556,13 @@
                     @error('discount_amount')
                         <p class="text-red-400 text-xs mt-2">{{ $message }}</p>
                     @enderror
+
                 </div>
+
 
                 {{-- Discount Reason --}}
                 <div>
+
                     <label for="discount_reason"
                            class="block text-sm font-medium text-slate-300 mb-2">
                         Discount Reason (Optional)
@@ -499,7 +578,9 @@
                     @error('discount_reason')
                         <p class="text-red-400 text-xs mt-2">{{ $message }}</p>
                     @enderror
+
                 </div>
+
 
                 {{-- Final Payable --}}
                 <div class="bg-indigo-500/10 border border-indigo-500/30 rounded-xl p-4">
@@ -510,21 +591,23 @@
 
                     <p id="finalPayable"
                        class="text-3xl font-bold text-indigo-400 mt-1">
-                        ₹{{ number_format(
-                            (float) $planRequest->plan_price -
-                            (float) $planRequest->discount_amount,
-                            2
-                        ) }}
+                        ₹{{ number_format($finalPayable, 2) }}
                     </p>
 
                     <p class="text-xs text-slate-400 mt-2">
-                        Original Price - Discount Amount
+                        @if ($requestType === 'upgrade')
+                            New Plan Price - Existing Plan Credit - Discount Amount
+                        @else
+                            Original Price - Discount Amount
+                        @endif
                     </p>
 
                 </div>
 
+
                 {{-- Payment Date --}}
                 <div>
+
                     <label for="payment_date"
                            class="block text-sm font-medium text-slate-300 mb-2">
                         Payment Date
@@ -540,10 +623,13 @@
                     @error('payment_date')
                         <p class="text-red-400 text-xs mt-2">{{ $message }}</p>
                     @enderror
+
                 </div>
+
 
                 {{-- Payment Method --}}
                 <div>
+
                     <label for="payment_method"
                            class="block text-sm font-medium text-slate-300 mb-2">
                         Payment Method
@@ -573,10 +659,13 @@
                     @error('payment_method')
                         <p class="text-red-400 text-xs mt-2">{{ $message }}</p>
                     @enderror
+
                 </div>
+
 
                 {{-- Transaction Reference --}}
                 <div>
+
                     <label for="transaction_reference"
                            class="block text-sm font-medium text-slate-300 mb-2">
                         Transaction Reference / UTR (Optional)
@@ -593,7 +682,9 @@
                     @error('transaction_reference')
                         <p class="text-red-400 text-xs mt-2">{{ $message }}</p>
                     @enderror
+
                 </div>
+
 
                 {{-- Modal Actions --}}
                 <div class="flex flex-col-reverse sm:flex-row justify-end gap-3 pt-4 border-t border-slate-700">
@@ -625,7 +716,7 @@
 {{-- ====================================================== --}}
 
 <script>
-    const originalPlanPrice = {{ (float) $planRequest->plan_price }};
+    const basePayable = {{ $basePayable }};
 
     function openPaymentModal() {
         const modal = document.getElementById('paymentModal');
@@ -657,10 +748,9 @@
 
         let discount = parseFloat(discountInput.value) || 0;
 
-        // Keep preview within valid price range
-        discount = Math.max(0, Math.min(discount, originalPlanPrice));
+        discount = Math.max(0, Math.min(discount, basePayable));
 
-        const finalPayable = Math.max(0, originalPlanPrice - discount);
+        const finalPayable = Math.max(0, basePayable - discount);
 
         payableElement.textContent = '₹' + finalPayable.toLocaleString('en-IN', {
             minimumFractionDigits: 2,
@@ -686,6 +776,7 @@
 
     // Reopen modal if validation fails
     document.addEventListener('DOMContentLoaded', function () {
+
         @if ($errors->any())
             openPaymentModal();
         @endif

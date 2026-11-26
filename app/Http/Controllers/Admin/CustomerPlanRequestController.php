@@ -1,9 +1,10 @@
 <?php
 
 namespace App\Http\Controllers\Admin;
-use App\Models\CustomerSubscription;
+
 use App\Http\Controllers\Controller;
 use App\Models\CustomerPlanRequest;
+use App\Models\CustomerSubscription;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -17,7 +18,6 @@ class CustomerPlanRequestController extends Controller
             'plan',
         ]);
 
-        // Search by business name, owner name or mobile
         if ($request->filled('search')) {
             $search = $request->search;
 
@@ -30,7 +30,6 @@ class CustomerPlanRequestController extends Controller
             });
         }
 
-        // Filter by request status
         if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
@@ -51,6 +50,7 @@ class CustomerPlanRequestController extends Controller
             'plan',
             'payment',
             'subscription',
+            'upgradeFromSubscription.plan',
         ]);
 
         return view('admin.plan-requests.show', compact('planRequest'));
@@ -61,12 +61,10 @@ class CustomerPlanRequestController extends Controller
     {
         return DB::transaction(function () use ($request, $planRequest) {
 
-            // Lock request to prevent duplicate payment processing
             $lockedRequest = CustomerPlanRequest::whereKey($planRequest->id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            // Only pending requests can receive payment
             if ($lockedRequest->status !== 'pending') {
                 return back()->with(
                     'error',
@@ -74,7 +72,6 @@ class CustomerPlanRequestController extends Controller
                 );
             }
 
-            // Prevent multiple payments for the same request
             if ($lockedRequest->payment()->exists()) {
                 return back()->with(
                     'error',
@@ -83,14 +80,24 @@ class CustomerPlanRequestController extends Controller
             }
 
             $planPrice = (float) $lockedRequest->plan_price;
+            $upgradeCredit = (float) $lockedRequest->upgrade_credit;
 
-            // Validate payment and discount details
+            // Upgrade payable is the difference between plan prices.
+            $basePayable = round($planPrice - $upgradeCredit, 2);
+
+            if ($basePayable < 0) {
+                return back()->with(
+                    'error',
+                    'Invalid upgrade amount. Please check the plan prices.'
+                );
+            }
+
             $validated = $request->validate([
                 'discount_amount' => [
                     'required',
                     'numeric',
                     'min:0',
-                    'max:' . $planPrice,
+                    'max:' . $basePayable,
                 ],
                 'discount_reason' => [
                     'nullable',
@@ -112,18 +119,15 @@ class CustomerPlanRequestController extends Controller
                 ],
             ]);
 
-            // Calculate final payable amount on the server
             $discountAmount = (float) $validated['discount_amount'];
 
-            $finalPayable = round($planPrice - $discountAmount, 2);
+            $finalPayable = round($basePayable - $discountAmount, 2);
 
-            // Save discount details in the request
             $lockedRequest->update([
                 'discount_amount' => $discountAmount,
                 'discount_reason' => $validated['discount_reason'] ?? null,
             ]);
 
-            // Create exactly one payment for this request
             $lockedRequest->payment()->create([
                 'customer_id' => $lockedRequest->customer_id,
                 'plan_id' => $lockedRequest->plan_id,
@@ -144,12 +148,10 @@ class CustomerPlanRequestController extends Controller
     {
         return DB::transaction(function () use ($planRequest) {
 
-            // Lock request to prevent duplicate approvals
             $lockedRequest = CustomerPlanRequest::whereKey($planRequest->id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            // Only pending requests can be approved
             if ($lockedRequest->status !== 'pending') {
                 return back()->with(
                     'error',
@@ -157,15 +159,16 @@ class CustomerPlanRequestController extends Controller
                 );
             }
 
-            // Payment must be recorded before approval
-            if (!$lockedRequest->payment()->exists()) {
+            // Payment must be recorded before approval.
+            $payment = $lockedRequest->payment()->first();
+
+            if (!$payment) {
                 return back()->with(
                     'error',
                     'Please record and verify payment before approving this request.'
                 );
             }
 
-            // Prevent duplicate subscription
             if ($lockedRequest->subscription()->exists()) {
                 return back()->with(
                     'error',
@@ -173,8 +176,14 @@ class CustomerPlanRequestController extends Controller
                 );
             }
 
-            // Load selected plan
             $lockedRequest->load('plan');
+
+            if (!$lockedRequest->plan) {
+                return back()->with(
+                    'error',
+                    'Selected plan was not found.'
+                );
+            }
 
             $durationMonths = (int) $lockedRequest->plan->duration_months;
 
@@ -185,40 +194,102 @@ class CustomerPlanRequestController extends Controller
                 );
             }
 
-            /*
-            // Subscription starts on Admin Approval Date
-            $startDate = today();
+            // Verify payment amount against the server-calculated payable.
+            $basePayable = round(
+                (float) $lockedRequest->plan_price
+                - (float) $lockedRequest->upgrade_credit,
+                2
+            );
 
-            // Calculate subscription expiry date
-            $endDate = $startDate->copy()
-                ->addMonthsNoOverflow($durationMonths);
-            */
+            $expectedPayment = round(
+                $basePayable - (float) $lockedRequest->discount_amount,
+                2
+            );
 
-            // Find the latest active subscription with a future or current end date
-            $latestSubscription = CustomerSubscription::where(
-                'customer_id',
-                $lockedRequest->customer_id
-            )
-                ->where('status', 'active')
-                ->whereDate('end_date', '>=', today())
-                ->orderByDesc('end_date')
-                ->lockForUpdate()
-                ->first();
-
-            // Renewal starts after the existing subscription ends.
-            // Otherwise, a new subscription starts today.
-            if ($latestSubscription) {
-                $startDate = $latestSubscription->end_date->copy()->addDay();
-            } else {
-                $startDate = today();
+            if (
+                $expectedPayment < 0 ||
+                round((float) $payment->payment, 2) !== $expectedPayment
+            ) {
+                return back()->with(
+                    'error',
+                    'Payment amount does not match the calculated payable amount.'
+                );
             }
 
-            // Calculate new subscription expiry date
-            $endDate = $startDate->copy()
-                ->addMonthsNoOverflow($durationMonths);
-                
-    
-                // Create subscription
+            $startDate = today();
+
+            // UPGRADE REQUEST
+            if ($lockedRequest->request_type === 'upgrade') {
+
+                $oldSubscription = CustomerSubscription::whereKey(
+                    $lockedRequest->upgrade_from_subscription_id
+                )
+                    ->where('customer_id', $lockedRequest->customer_id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!$oldSubscription) {
+                    return back()->with(
+                        'error',
+                        'Original subscription for this upgrade was not found.'
+                    );
+                }
+
+                if (
+                    $oldSubscription->status !== 'active' ||
+                    $oldSubscription->start_date->gt(today()) ||
+                    $oldSubscription->end_date->lt(today())
+                ) {
+                    return back()->with(
+                        'error',
+                        'Upgrade is not possible because the original subscription is no longer active.'
+                    );
+                }
+
+                if (
+                    (float) $lockedRequest->plan_price <=
+                    (float) $lockedRequest->upgrade_credit
+                ) {
+                    return back()->with(
+                        'error',
+                        'Upgrade plan price must be higher than the existing plan price.'
+                    );
+                }
+
+                // Preserve the original subscription validity.
+                $startDate = $oldSubscription->start_date->copy();
+                $endDate = $oldSubscription->end_date->copy();
+
+                // Mark old subscription as upgraded.
+                $oldSubscription->update([
+                    'status' => 'upgraded',
+                ]);
+
+            } else {
+                // NEW / RENEWAL REQUEST
+                // Legacy requests with NULL request_type are also supported.
+
+                $latestSubscription = CustomerSubscription::where(
+                    'customer_id',
+                    $lockedRequest->customer_id
+                )
+                    ->where('status', 'active')
+                    ->whereDate('end_date', '>=', today())
+                    ->orderByDesc('end_date')
+                    ->lockForUpdate()
+                    ->first();
+
+                // Renewal starts one day after the current subscription ends.
+                if ($latestSubscription) {
+                    $startDate = $latestSubscription->end_date->copy()->addDay();
+                }
+
+                $endDate = $startDate->copy()
+                    ->addMonthsNoOverflow($durationMonths);
+            }
+
+
+            // Create the new subscription.
             $lockedRequest->subscription()->create([
                 'customer_id' => $lockedRequest->customer_id,
                 'plan_id' => $lockedRequest->plan_id,
@@ -227,17 +298,18 @@ class CustomerPlanRequestController extends Controller
                 'status' => 'active',
             ]);
 
-            // Update request status
             $lockedRequest->update([
                 'status' => 'approved',
             ]);
 
             return redirect()
                 ->route('admin.plan-requests.show', $lockedRequest->id)
-                ->with('success', 'Plan request approved and subscription activated successfully.');
+                ->with(
+                    'success',
+                    'Plan request approved and subscription activated successfully.'
+                );
         });
     }
-
 
     // Reject Plan Request
     public function reject(CustomerPlanRequest $planRequest)
@@ -306,5 +378,4 @@ class CustomerPlanRequestController extends Controller
             );
         });
     }
-
 }

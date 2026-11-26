@@ -87,6 +87,7 @@
                         <th class="px-5 py-4">Customer</th>
                         <th class="px-5 py-4">Business</th>
                         <th class="px-5 py-4">Selected Plan</th>
+                        <th class="px-5 py-4">Request Type</th>
                         <th class="px-5 py-4">Plan Price</th>
                         <th class="px-5 py-4">Request Date</th>
                         <th class="px-5 py-4">Status</th>
@@ -126,6 +127,22 @@
                             {{-- Plan --}}
                             <td class="px-5 py-4 text-white font-semibold">
                                 {{ $planRequest->plan->plan ?? 'N/A' }}
+                            </td>
+
+                            <td class="px-5 py-4">
+                                @php
+                                    $requestType = $planRequest->request_type ?: 'new';
+
+                                    $requestTypeClasses = [
+                                        'new' => 'bg-blue-500/10 text-blue-400',
+                                        'renewal' => 'bg-purple-500/10 text-purple-400',
+                                        'upgrade' => 'bg-indigo-500/10 text-indigo-400',
+                                    ];
+                                @endphp
+
+                                <span class="px-3 py-1 text-xs rounded-full {{ $requestTypeClasses[$requestType] ?? 'bg-slate-500/10 text-slate-400' }}">
+                                    {{ ucfirst($requestType) }}
+                                </span>
                             </td>
 
                             {{-- Price --}}
@@ -171,7 +188,7 @@
                     @empty
 
                         <tr>
-                            <td colspan="8"
+                            <td colspan="9"
                                 class="px-5 py-10 text-center text-slate-400">
                                 No plan requests found.
                             </td>

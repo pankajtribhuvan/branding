@@ -23,6 +23,9 @@ class CustomerPlanRequest extends Model
         'discount_reason',
         'status',
         'admin_remarks',
+        'request_type',
+        'upgrade_from_subscription_id',
+        'upgrade_credit',
     ];
 
     protected function casts(): array
@@ -30,6 +33,7 @@ class CustomerPlanRequest extends Model
         return [
             'plan_price' => 'decimal:2',
             'discount_amount' => 'decimal:2',
+            'upgrade_credit' => 'decimal:2',
         ];
     }
 
@@ -51,5 +55,13 @@ class CustomerPlanRequest extends Model
     public function subscription(): HasOne
     {
         return $this->hasOne(CustomerSubscription::class);
+    }
+
+    public function upgradeFromSubscription(): BelongsTo
+    {
+        return $this->belongsTo(
+            CustomerSubscription::class,
+            'upgrade_from_subscription_id'
+        );
     }
 }
