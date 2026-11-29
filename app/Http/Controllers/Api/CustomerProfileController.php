@@ -71,6 +71,16 @@ class CustomerProfileController extends Controller
             ], 404);
         }
 
+        \Log::info('Customer Photo Upload Debug', [
+    'has_file' => $request->hasFile('photo'),
+    'file_exists' => $request->file('photo') !== null,
+    'is_valid' => $request->file('photo')?->isValid(),
+    'original_name' => $request->file('photo')?->getClientOriginalName(),
+    'mime_type' => $request->file('photo')?->getMimeType(),
+    'size' => $request->file('photo')?->getSize(),
+    'upload_error' => $request->file('photo')?->getError(),
+]);
+
         $validated = $request->validate([
 
             // Business details
@@ -229,20 +239,31 @@ class CustomerProfileController extends Controller
         }
 
         // Handle profile photo upload separately.
-        if ($request->hasFile('photo')) {
+   if ($request->hasFile('photo')) {
 
-            $newPhoto = $request->file('photo')
-                ->store('customer-profiles', 'public');
+    $file = $request->file('photo');
 
-            // Delete old photo after successfully storing new photo.
-            if ($customer->photo) {
-                Storage::disk('public')->delete($customer->photo);
-            }
+    if (!$file->isValid()) {
+        throw new \Exception(
+            'Photo upload failed. Error code: ' . $file->getError()
+        );
+    }
 
-            $validated['photo'] = $newPhoto;
-        } else {
-            unset($validated['photo']);
-        }
+    $newPhoto = $file->store('customer-profiles', 'public');
+
+    if (!$newPhoto) {
+        throw new \Exception('Unable to store photo on public disk.');
+    }
+
+    if ($customer->photo) {
+        Storage::disk('public')->delete($customer->photo);
+    }
+
+    $validated['photo'] = $newPhoto;
+
+} else {
+    unset($validated['photo']);
+}
 
         // Update only customer-editable fields.
         $customer->update($validated);
