@@ -74,6 +74,11 @@ class CustomerDashboardController extends Controller
         // Access permissions
         $canModify = $subscriptionStatus === 'active';
 
+        // Inquiry feature access
+        // Active Subscription -> Plan -> is_inquiry_form
+        $canViewInquiries = $canModify
+            && (bool) ($subscription?->plan?->is_inquiry_form ?? false);
+
         $remainingDays = null;
         $daysUntilStart = null;
 
@@ -93,12 +98,14 @@ class CustomerDashboardController extends Controller
             'status' => true,
             'message' => 'Customer dashboard fetched successfully.',
 
+            // User Details
             'user' => [
                 'id' => $user->id,
                 'name' => $user->name,
                 'mobile' => $user->mobile,
             ],
 
+            // Customer Details
             'customer' => [
                 'id' => $customer->id,
                 'business_name' => $customer->business_name,
@@ -113,40 +120,58 @@ class CustomerDashboardController extends Controller
                 'is_published' => $customer->is_published,
             ],
 
+            // Subscription Status
             'subscription_status' => $subscriptionStatus,
 
+            // Subscription & Complete Plan Details
             'subscription' => $subscription ? [
                 'id' => $subscription->id,
                 'plan_id' => $subscription->plan_id,
 
                 'plan' => $subscription->plan ? [
                     'id' => $subscription->plan->id,
-                    'name' => $subscription->plan->plan,
+                    'plan' => $subscription->plan->plan,
+                    'price' => $subscription->plan->price,
                     'duration_months' => $subscription->plan->duration_months,
+
+                    // Plan Limits
                     'photo_limit' => $subscription->plan->photo_limit,
                     'video_limit' => $subscription->plan->video_limit,
+
+                    // Plan Features
+                    'is_ads' => (bool) $subscription->plan->is_ads,
+                    'is_inquiry_form' => (bool) $subscription->plan->is_inquiry_form,
+                    'is_google_review' => (bool) $subscription->plan->is_google_review,
+                    'is_wp_autoreply' => (bool) $subscription->plan->is_wp_autoreply,
                 ] : null,
 
                 'start_date' => $subscription->start_date->format('Y-m-d'),
                 'end_date' => $subscription->end_date->format('Y-m-d'),
             ] : null,
 
+            // Subscription Days
             'remaining_days' => $remainingDays,
             'days_until_start' => $daysUntilStart,
 
+            // Access Permissions
             'access' => [
                 'can_view' => true,
                 'can_add' => $canModify,
                 'can_edit' => $canModify,
                 'can_delete' => $canModify,
                 'can_modify' => $canModify,
+
+                // Inquiry Feature Permission
+                'can_view_inquiries' => $canViewInquiries,
             ],
 
+            // Renewal Status
             'renewal_required' => in_array(
                 $subscriptionStatus,
                 ['expired', 'cancelled', 'no_subscription']
             ),
 
+            // Dashboard Statistics
             'statistics' => [
                 'services_count' => $customer->services_count,
                 'photos_count' => $customer->photo_galleries_count,

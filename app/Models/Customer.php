@@ -16,29 +16,29 @@ class Customer extends Model
 
     public $incrementing = false;
 
-    protected $fillable = [
-        'user_id',
-        'business_name',
-        'slug',
-        'category',
-        'taluka',
-        'district',
-        'owner_name',
-        'designation',
-        'tagline',
-        'theme',
-        'photo',
-        'mobile2',
-        'whatsapp',
-        'direction',
-        'instagram_link',
-        'youtube_link',
-        'mail',
-        'address',
-        'is_active',
-        'is_published',
-    ];
-
+protected $fillable = [
+    'user_id',
+    'business_name',
+    'business_name2',
+    'slug',
+    'category',
+    'taluka',
+    'district',
+    'owner_name',
+    'designation',
+    'tagline',
+    'theme',
+    'photo',
+    'mobile2',
+    'whatsapp',
+    'direction',
+    'instagram_link',
+    'youtube_link',
+    'mail',
+    'address',
+    'is_active',
+    'is_published',
+];
     protected function casts(): array
     {
         return [

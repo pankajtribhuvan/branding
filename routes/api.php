@@ -38,6 +38,12 @@ Route::middleware([
         'profile'
     ]);
 
+    // Change Password
+    Route::put('/change-password', [
+        CustomerAuthController::class,
+        'changePassword'
+    ]);
+
     Route::get('/subscription-status', [
         CustomerAuthController::class,
         'subscriptionStatus'
