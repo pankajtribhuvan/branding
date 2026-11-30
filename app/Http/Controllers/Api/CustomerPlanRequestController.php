@@ -76,7 +76,7 @@ class CustomerPlanRequestController extends Controller
                 ->where('status', 'active')
                 ->whereDate('start_date', '<=', today())
                 ->whereDate('end_date', '>=', today())
-                ->with('plan')
+                ->with('planRequest')
                 ->orderByDesc('end_date')
                 ->lockForUpdate()
                 ->first();
@@ -87,34 +87,50 @@ class CustomerPlanRequestController extends Controller
 
             if ($currentSubscription) {
 
-                // Same plan means renewal.
-             // Same plan is not allowed while subscription is active.
+                // Same plan is not allowed while subscription is active.
                 if ($currentSubscription->plan_id === $newPlan->id) {
                     return response()->json([
                         'success' => false,
                         'message' => 'Your current plan is already active. Renewal is allowed only after subscription expiry.',
                     ], 422);
-                } else {
-
-                    $oldPlanPrice = (float) $currentSubscription->plan->price;
-                    $newPlanPrice = (float) $newPlan->price;
-
-                    // Lower-priced plan is not allowed.
-                    if ($newPlanPrice <= $oldPlanPrice) {
-                        return response()->json([
-                            'success' => false,
-                            'message' => 'Downgrade is not available. You can only upgrade to a higher-priced plan.',
-                        ], 422);
-                    }
-
-                    // Higher-priced plan means upgrade.
-                    $requestType = 'upgrade';
-
-                    $upgradeFromSubscriptionId = $currentSubscription->id;
-
-                    // Full old plan listed price is credited.
-                    $upgradeCredit = $oldPlanPrice;
                 }
+
+                $oldPlanRequest = $currentSubscription->planRequest;
+
+                if (!$oldPlanRequest) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Original subscription purchase details not found.',
+                    ], 422);
+                }
+
+                // Original purchase price snapshot.
+                $oldPlanPrice = (float) $oldPlanRequest->plan_price;
+
+                // Actual amount paid after original discount.
+                $oldDiscount = (float) (
+                    $oldPlanRequest->discount_amount ?? 0
+                );
+
+                $upgradeCredit = round(
+                    $oldPlanPrice - $oldDiscount,
+                    2
+                );
+
+                $newPlanPrice = (float) $newPlan->price;
+
+                // Lower-priced or equal-priced plan is not allowed.
+                if ($newPlanPrice <= $oldPlanPrice) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Downgrade is not available. You can only upgrade to a higher-priced plan.',
+                    ], 422);
+                }
+
+                // Higher-priced plan means upgrade.
+                $requestType = 'upgrade';
+
+                $upgradeFromSubscriptionId = $currentSubscription->id;
             }
 
             // Create request using server-calculated values only.
@@ -130,6 +146,11 @@ class CustomerPlanRequestController extends Controller
                 'status' => 'pending',
             ]);
 
+            $payableBeforeDiscount = round(
+                (float) $newPlan->price - $upgradeCredit,
+                2
+            );
+
             return response()->json([
                 'success' => true,
                 'message' => 'Plan request submitted successfully.',
@@ -137,19 +158,18 @@ class CustomerPlanRequestController extends Controller
                     'request_id' => $planRequest->id,
                     'request_type' => $planRequest->request_type,
                     'status' => $planRequest->status,
+
                     'plan' => [
                         'id' => $newPlan->id,
                         'name' => $newPlan->plan,
                         'price' => $newPlan->price,
                         'duration_months' => $newPlan->duration_months,
                     ],
+
                     'upgrade' => [
                         'old_subscription_id' => $upgradeFromSubscriptionId,
                         'upgrade_credit' => $upgradeCredit,
-                        'payable_before_discount' => round(
-                            (float) $newPlan->price - $upgradeCredit,
-                            2
-                        ),
+                        'payable_before_discount' => $payableBeforeDiscount,
                     ],
                 ],
             ], 201);

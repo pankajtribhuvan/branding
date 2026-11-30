@@ -10,7 +10,7 @@ use App\Http\Controllers\Api\CustomerPhotoGalleryController;
 use App\Http\Controllers\Api\CustomerVideoGalleryController;
 use App\Http\Controllers\Api\CustomerInquiryController;
 use App\Http\Controllers\Api\CustomerProfileController;
-
+use App\Http\Controllers\Api\CustomerPlanController;
 // Public routes
 Route::prefix('customer')->group(function () {
     Route::post('/login', [CustomerAuthController::class, 'login']);
@@ -54,7 +54,13 @@ Route::middleware([
         'logout'
     ]);
 
-    // Plan Request
+        // Plans Listing
+    Route::get('/plans', [
+        CustomerPlanController::class,
+        'index'
+    ]);
+
+    // Plan Request - New / Upgrade
     Route::post('/plan-request', [
         CustomerPlanRequestController::class,
         'store'
@@ -167,5 +173,7 @@ Route::middleware([
 
     Route::put('/profile-details', [CustomerProfileController::class, 'update'])
         ->middleware('subscription.active');
+
+    
 
 });
