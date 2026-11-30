@@ -10,8 +10,17 @@ use App\Http\Middleware\AdminMiddleware;
 use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\CustomerSubscriptionController;
 use App\Http\Controllers\Admin\FinanceController;
+use App\Http\Controllers\PublicWebsiteController;
+
 
 Route::redirect('/', '/admin/login');
+
+
+// Public Customer Website
+Route::get('/{slug}', [PublicWebsiteController::class, 'show'])
+    ->where('slug', '[A-Za-z0-9-]+')
+    ->name('public.website');
+
 
 Route::prefix('admin')->name('admin.')->group(function () {
 
