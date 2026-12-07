@@ -125,6 +125,33 @@
                        required
                        class="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-3 text-white focus:border-indigo-500 focus:outline-none">
             </div>
+            {{-- Maximum SMS Devices --}}
+            <div>
+                <label class="block text-sm font-medium text-slate-300 mb-2">
+                    Maximum SMS Devices *
+                </label>
+
+                <select name="max_sms_devices" required
+                        class="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-3 text-white focus:border-indigo-500 focus:outline-none">
+
+                    <option value="1" {{ old('max_sms_devices', $plan->max_sms_devices) == 1 ? 'selected' : '' }}>
+                        1 Device
+                    </option>
+
+                    <option value="2" {{ old('max_sms_devices', $plan->max_sms_devices) == 2 ? 'selected' : '' }}>
+                            2 Devices
+                    </option>
+
+                    <option value="3" {{ old('max_sms_devices', $plan->max_sms_devices) == 3 ? 'selected' : '' }}>
+                        3 Devices
+                    </option>
+
+                </select>
+
+                <p class="text-xs text-slate-400 mt-1">
+                    Maximum number of devices allowed for SMS Module.
+                </p>
+            </div>
 
         </div>
 

@@ -432,6 +432,101 @@
             justify-content: center;
             font-size: 11px;
         }
+
+/* INQUIRY MODAL */
+.inquiry-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    background: rgba(0, 0, 0, 0.75);
+    justify-content: center;
+    align-items: center;
+    padding: 15px;
+}
+
+.inquiry-modal-content {
+    width: 100%;
+    max-width: 420px;
+    background: var(--card-bg);
+    color: var(--text);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 18px;
+    padding: 22px;
+    position: relative;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.5);
+}
+
+.inquiry-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+}
+
+.inquiry-modal-header h3 {
+    color: var(--accent);
+    font-size: 18px;
+}
+
+.inquiry-close {
+    background: transparent;
+    border: none;
+    color: var(--text);
+    font-size: 25px;
+    cursor: pointer;
+}
+
+.inquiry-field {
+    margin-bottom: 14px;
+}
+
+.inquiry-field label {
+    display: block;
+    font-size: 13px;
+    margin-bottom: 6px;
+}
+
+.inquiry-field input,
+.inquiry-field textarea {
+    width: 100%;
+    padding: 11px;
+    border-radius: 9px;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(0,0,0,0.2);
+    color: var(--text);
+    outline: none;
+    font-size: 13px;
+}
+
+.inquiry-field textarea {
+    min-height: 90px;
+    resize: vertical;
+}
+
+.inquiry-submit {
+    width: 100%;
+    border: none;
+    padding: 12px;
+    border-radius: 25px;
+    background: var(--primary);
+    color: white;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.inquiry-submit:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.inquiry-status {
+    font-size: 13px;
+    margin-bottom: 12px;
+    display: none;
+}
+
     </style>
 </head>
 <body class="{{ $theme }}">
@@ -481,7 +576,18 @@
                 <button type="button" onclick="shareCard()" class="btn-action btn-outline">
                     <i class="fa-solid fa-share-nodes"></i> कार्ड शेअर करा
                 </button>
+
+
+                @if($canSendInquiry)
+                    <button type="button" class="btn-action"
+                            onclick="openInquiryModal()">
+                        <i class="fa-solid fa-paper-plane"></i>
+                        Send Inquiry
+                    </button>
+                @endif
+
             </div>
+
 
             <!-- Single High-Res Card Download Button -->
             <div class="btn-download-wrapper">
@@ -676,6 +782,49 @@
     </div>
 </div>
 
+
+@if($canSendInquiry)
+<div class="inquiry-modal" id="inquiryModal">
+    <div class="inquiry-modal-content">
+
+        <div class="inquiry-modal-header">
+            <h3>Send Inquiry</h3>
+            <button type="button" class="inquiry-close"
+                    onclick="closeInquiryModal()">&times;</button>
+        </div>
+
+        <div id="inquiryStatus" class="inquiry-status"></div>
+
+        <form id="inquiryForm">
+            <div class="inquiry-field">
+                <label for="inquiryName">Your Name *</label>
+                <input type="text" id="inquiryName"
+                       name="name" maxlength="255" required>
+            </div>
+
+            <div class="inquiry-field">
+                <label for="inquiryContact">Contact Number *</label>
+                <input type="text" id="inquiryContact"
+                       name="contact" maxlength="30" required>
+            </div>
+
+            <div class="inquiry-field">
+                <label for="inquiryMessage">Message</label>
+                <textarea id="inquiryMessage"
+                          name="message"></textarea>
+            </div>
+
+            <button type="submit" class="inquiry-submit"
+                    id="inquirySubmit">
+                Submit Inquiry
+            </button>
+        </form>
+
+    </div>
+</div>
+@endif
+
+
 <script>
     function shareCard() {
         if (navigator.share) {
@@ -718,6 +867,78 @@
             alert('Card image export failed. Check image CORS / storage link.');
         });
     }
+
+function openInquiryModal() {
+    document.getElementById('inquiryModal').style.display = 'flex';
+}
+
+function closeInquiryModal() {
+    document.getElementById('inquiryModal').style.display = 'none';
+}
+
+document.getElementById('inquiryForm')?.addEventListener('submit', async function (e) {
+    e.preventDefault();
+
+    const form = this;
+    const submitButton = document.getElementById('inquirySubmit');
+    const status = document.getElementById('inquiryStatus');
+
+    status.style.display = 'none';
+    submitButton.disabled = true;
+    submitButton.textContent = 'Submitting...';
+
+    try {
+        const response = await fetch(
+            @json(url('/api/public/' . $customer->slug . '/inquiries')),
+            {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    name: form.name.value.trim(),
+                    contact: form.contact.value.trim(),
+                    message: form.message.value.trim()
+                })
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            let errorMessage = result.message || 'Unable to submit inquiry.';
+
+            if (result.errors) {
+                errorMessage = Object.values(result.errors).flat().join(' ');
+            }
+
+            throw new Error(errorMessage);
+        }
+
+        status.textContent = result.message || 'Inquiry submitted successfully!';
+        status.style.color = '#4ade80';
+        status.style.display = 'block';
+
+        form.reset();
+
+    } catch (error) {
+        status.textContent = error.message || 'Something went wrong.';
+        status.style.color = '#f87171';
+        status.style.display = 'block';
+
+    } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = 'Submit Inquiry';
+    }
+});
+
+document.getElementById('inquiryModal')?.addEventListener('click', function (e) {
+    if (e.target === this) {
+        closeInquiryModal();
+    }
+});
+
 </script>
 </body>
 </html>

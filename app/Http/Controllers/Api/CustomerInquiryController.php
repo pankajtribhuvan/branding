@@ -31,20 +31,23 @@ class CustomerInquiryController extends Controller
             ], 404);
         }
 
+        
         $today = now()->toDateString();
 
-        $hasActiveSubscription = $customer->subscriptions()
+        $activeSubscription = $customer->subscriptions()
+            ->with('plan')
             ->where('status', 'active')
             ->whereDate('start_date', '<=', $today)
             ->whereDate('end_date', '>=', $today)
-            ->exists();
+            ->first();
 
-        if (!$hasActiveSubscription) {
+        if (!$activeSubscription || !$activeSubscription->plan?->is_inquiry_form) {
             return response()->json([
                 'success' => false,
                 'message' => 'This business is currently not accepting inquiries.',
             ], 403);
         }
+
 
         $inquiry = $customer->inquiries()->create($validated);
 

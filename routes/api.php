@@ -13,6 +13,8 @@ use App\Http\Controllers\Api\CustomerProfileController;
 use App\Http\Controllers\Api\CustomerPlanController;
 // Public routes
 Route::prefix('customer')->group(function () {
+    Route::post('/register', [CustomerAuthController::class, 'register']);
+
     Route::post('/login', [CustomerAuthController::class, 'login']);
 });
 
@@ -27,6 +29,18 @@ Route::middleware([
     'auth:sanctum',
     'customer.active',
 ])->prefix('customer')->group(function () {
+
+// Registered Devices
+Route::get('/devices', [
+    CustomerAuthController::class,
+    'devices'
+]);
+
+// Deactivate Registered Device
+Route::delete('/devices/{id}', [
+    CustomerAuthController::class,
+    'deactivateDevice'
+]);
 
     Route::get('/dashboard', [
         CustomerDashboardController::class,

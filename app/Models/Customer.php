@@ -31,6 +31,9 @@ protected $fillable = [
     'photo',
     'mobile2',
     'whatsapp',
+    'website_url',
+    'facebook_url',
+    'slug_visit_count',
     'direction',
     'instagram_link',
     'youtube_link',
@@ -42,6 +45,7 @@ protected $fillable = [
     protected function casts(): array
     {
         return [
+            'slug_visit_count' => 'integer',
             'is_active' => 'boolean',
             'is_published' => 'boolean',
         ];
@@ -90,5 +94,9 @@ protected $fillable = [
     public function inquiries(): HasMany
     {
         return $this->hasMany(CustomerInquiry::class);
+    }
+    public function devices(): HasMany
+    {
+        return $this->hasMany(CustomerDevice::class);
     }
 }

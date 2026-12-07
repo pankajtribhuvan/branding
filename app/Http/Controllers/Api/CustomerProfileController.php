@@ -49,7 +49,7 @@ class CustomerProfileController extends Controller
                 'tagline' => $customer->tagline,
                 'theme' => $customer->theme,
 
-                // Photo
+                // Profile photo
                 'photo' => $customer->photo,
                 'photo_url' => $customer->photo
                     ? asset(Storage::disk('public')->url($customer->photo))
@@ -62,13 +62,20 @@ class CustomerProfileController extends Controller
                 'mobile2' => $customer->mobile2,
                 'whatsapp' => $customer->whatsapp,
                 'direction' => $customer->direction,
+                'website_url' => $customer->website_url,
+                'facebook_url' => $customer->facebook_url,
                 'instagram_link' => $customer->instagram_link,
                 'youtube_link' => $customer->youtube_link,
                 'mail' => $customer->mail,
                 'address' => $customer->address,
 
+                // Website statistics
+                'slug_visit_count' => $customer->slug_visit_count,
+
+                // Status
                 'is_active' => (bool) $customer->is_active,
                 'is_published' => (bool) $customer->is_published,
+
                 'created_at' => $customer->created_at,
                 'updated_at' => $customer->updated_at,
             ],
@@ -129,8 +136,7 @@ class CustomerProfileController extends Controller
                 'max:255',
             ],
 
-            // Owner name is required when supplied,
-            // because users.name is also required.
+            // Owner details
             'owner_name' => [
                 'sometimes',
                 'required',
@@ -215,7 +221,21 @@ class CustomerProfileController extends Controller
                 'max:2048',
             ],
 
-            // Social media links
+            // Social media and website links
+            'website_url' => [
+                'sometimes',
+                'nullable',
+                'url',
+                'max:2048',
+            ],
+
+            'facebook_url' => [
+                'sometimes',
+                'nullable',
+                'url',
+                'max:2048',
+            ],
+
             'instagram_link' => [
                 'sometimes',
                 'nullable',
@@ -339,7 +359,7 @@ class CustomerProfileController extends Controller
                 'tagline' => $customer->tagline,
                 'theme' => $customer->theme,
 
-                // Photo
+                // Profile photo
                 'photo' => $customer->photo,
                 'photo_url' => $customer->photo
                     ? asset(Storage::disk('public')->url($customer->photo))
@@ -352,13 +372,20 @@ class CustomerProfileController extends Controller
                 'mobile2' => $customer->mobile2,
                 'whatsapp' => $customer->whatsapp,
                 'direction' => $customer->direction,
+                'website_url' => $customer->website_url,
+                'facebook_url' => $customer->facebook_url,
                 'instagram_link' => $customer->instagram_link,
                 'youtube_link' => $customer->youtube_link,
                 'mail' => $customer->mail,
                 'address' => $customer->address,
 
+                // Website statistics
+                'slug_visit_count' => $customer->slug_visit_count,
+
+                // Status
                 'is_active' => (bool) $customer->is_active,
                 'is_published' => (bool) $customer->is_published,
+
                 'created_at' => $customer->created_at,
                 'updated_at' => $customer->updated_at,
             ],

@@ -137,6 +137,7 @@ class CustomerDashboardController extends Controller
                     // Plan Limits
                     'photo_limit' => $subscription->plan->photo_limit,
                     'video_limit' => $subscription->plan->video_limit,
+                    'max_sms_devices' => (int) $subscription->plan->max_sms_devices,
 
                     // Plan Features
                     'is_ads' => (bool) $subscription->plan->is_ads,
@@ -177,6 +178,9 @@ class CustomerDashboardController extends Controller
                 'photos_count' => $customer->photo_galleries_count,
                 'videos_count' => $customer->video_galleries_count,
                 'inquiries_count' => $customer->inquiries_count,
+
+                // Public Website Visits
+                'website_visits_count' => (int) $customer->slug_visit_count,
             ],
         ], 200);
     }

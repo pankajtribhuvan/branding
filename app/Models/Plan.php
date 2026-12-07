@@ -18,6 +18,7 @@ class Plan extends Model
         'plan',
         'price',
         'duration_months',
+        'max_sms_devices',
         'photo_limit',
         'video_limit',
         'is_ads',
@@ -32,6 +33,7 @@ class Plan extends Model
         return [
             'price' => 'decimal:2',
             'duration_months' => 'integer',
+            'max_sms_devices' => 'integer',
             'photo_limit' => 'integer',
             'video_limit' => 'integer',
             'is_ads' => 'boolean',
